@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>古籍展示与交互编辑系统</title>
+    <style>
+        body { display: flex; font-family: 'Microsoft YaHei', sans-serif; background: #f4f7f9; margin: 20px; }
+        
+        /* 左侧图片区域 */
+        .image-container { position: relative; border: 2px solid #333; background: white; height: fit-content; }
+        #source-img { display: block; max-width: 800px; height: auto; }
+        #overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+        /* 红框样式 */
+        .text-box { fill: rgba(255, 0, 0, 0); stroke: red; stroke-width: 2; cursor: pointer; }
+        .text-box.active { fill: rgba(255, 0, 0, 0.1); stroke-width: 4; }
+
+        /* 右侧信息面板 */
+        .info-panel {
+            margin-left: 20px; width: 350px; padding: 20px;
+            background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px; }
+        h3 { margin: 0; font-size: 1.1em; }
+
+        /* 编辑按钮样式 */
+        #edit-btn {
+            padding: 5px 12px; cursor: pointer; background: #007bff; color: white;
+            border: none; border-radius: 4px; font-size: 0.85em; display: none; /* 初始隐藏 */
+        }
+        #edit-btn:hover { background: #0056b3; }
+
+        /* 内容展示区 */
+        #content-display { line-height: 1.6; color: #444; white-space: pre-wrap; word-wrap: break-word; }
+
+        /* 隐藏的编辑框 */
+        #note-editor {
+            width: 100%; height: 200px; display: none; /* 初始隐藏 */
+            padding: 10px; border: 1px solid #ddd; border-radius: 4px;
+            box-sizing: border-box; font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="image-container">
+        <img id="source-img" src="3.png">
+        <svg id="overlay" viewBox="0 0 1000 700" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="info-panel">
+        <div class="header">
+            <h3 id="panel-title">请选择段落</h3>
+            <button id="edit-btn">编辑内容</button>
+        </div>
+        
+        <div id="content-display">点击左侧红框查看注释...</div>
+        
+        <textarea id="note-editor"></textarea>
+    </div>
+
+    <script>
+        // 模拟数据仓库
+        const segments = Array.from({ length: 10 }, (_, i) => ({
+            id: i + 1,
+            x: 880 - (i * 90), y: 30, w: 80, h: 630,
+            note: `这是关于第 ${i + 1} 段的初始注释信息。`
+        }));
+
+        const svg = document.getElementById('overlay');
+        const display = document.getElementById('content-display');
+        const editor = document.getElementById('note-editor');
+        const editBtn = document.getElementById('edit-btn');
+        const title = document.getElementById('panel-title');
+
+        let currentId = null;
+        let isEditing = false; // 标记当前是否处于编辑状态
+
+        // 渲染红框
+        segments.forEach(seg => {
+            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            rect.setAttribute("x", seg.x);
+            rect.setAttribute("y", seg.y);
+            rect.setAttribute("width", seg.w);
+            rect.setAttribute("height", seg.h);
+            rect.setAttribute("class", "text-box");
+
+            rect.onclick = function() {
+                // 切换段落时退出编辑模式
+                exitEditMode();
+                
+                document.querySelectorAll('.text-box').forEach(r => r.classList.remove('active'));
+                rect.classList.add('active');
+
+                currentId = seg.id;
+                title.innerText = `第 ${seg.id} 段`;
+                display.innerText = segments[seg.id - 1].note;
+                editBtn.style.display = 'block'; // 显示编辑按钮
+            };
+
+            svg.appendChild(rect);
+        });
+
+        // 点击编辑按钮的逻辑
+        editBtn.onclick = function() {
+            if (!isEditing) {
+                enterEditMode();
+            } else {
+                saveAndExit();
+            }
+        };
+
+        function enterEditMode() {
+            isEditing = true;
+            editBtn.innerText = '保存';
+            editBtn.style.background = '#28a745';
+            display.style.display = 'none';
+            editor.style.display = 'block';
+            editor.value = segments[currentId - 1].note;
+            editor.focus();
+        }
+
+        function saveAndExit() {
+            // 保存修改后的内容
+            segments[currentId - 1].note = editor.value;
+            display.innerText = editor.value;
+            exitEditMode();
+        }
+
+        function exitEditMode() {
+            isEditing = false;
+            editBtn.innerText = '编辑内容';
+            editBtn.style.background = '#007bff';
+            display.style.display = 'block';
+            editor.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
